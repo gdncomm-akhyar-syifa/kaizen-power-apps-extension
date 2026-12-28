@@ -6,14 +6,17 @@ A Chrome/Edge extension that adds a small panel to the office Power App:
 - **Meals**: fill a week or two in one go, change single days, order everything with one button.
 - **Connect**: records how the app talks to its backend, with sign-in details removed.
 
-> **Status:** early work in progress. The code is not in this repository yet, and rooms and
-> meals use **sample data** until real sources are added (see below).
+> **Status:** early version. Free rooms reads live data but cannot book yet, and has not been fully
+> checked against the real app. Meals shows **sample data** only. The UI still needs polish.
+> See [NEXT_STEPS.md](NEXT_STEPS.md) for what to build next.
 
 ## Install
 
-1. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
-2. Choose **Load unpacked** and pick the `extension` folder.
-3. Open the Power App and click **Rooms & meals** in the bottom right corner.
+1. Copy `extension/config.example.js` to `extension/config.js` and fill in the app's details.
+   The extension will not load without it.
+2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and pick the `extension` folder.
+4. Open the Power App and click **Rooms & meals** in the bottom right corner.
 
 After changing a file, press reload on the extension card, then reload the app.
 

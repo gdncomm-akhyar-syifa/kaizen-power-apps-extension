@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Kaizen",
+  "version": "0.1.0",
+  "description": "Faster room and meal booking for the office Power App.",
+  "minimum_chrome_version": "119",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open Kaizen" },
+  "content_scripts": [
+    {
+      "matches": ["https://*.powerapps.com/*", "https://*.powerplatform.com/*"],
+      "js": ["bridge/page-hook.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://*.powerapps.com/*", "https://*.powerplatform.com/*"],
+      "js": ["core/sanitize.js", "bridge/relay.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_origin_as_fallback": true
+    },
+    {
+      "matches": ["https://apps.powerapps.com/play/*"],
+      "js": [
+        "config.js",
+        "core/registry.js",
+        "core/dates.js",
+        "core/availability.js",
+        "core/meal-plan.js",
+        "data/live-rooms.js",
+        "data/demo-meals.js",
+        "widget/dom.js",
+        "widget/styles.js",
+        "features/rooms.js",
+        "features/meals.js",
+        "features/connect.js",
+        "widget/shell.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

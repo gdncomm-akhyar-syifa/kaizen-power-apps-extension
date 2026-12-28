@@ -1,0 +1,5 @@
+# Holds your company's tenant id and app link. Copy config.example.js to make it.
+extension/config.js
+# Recordings can contain colleagues' names and booking codes.
+kaizen-recording*.json
+node_modules/
