@@ -51,13 +51,13 @@
         const id = String(row.Title).trim();
         const description = String(row.field_3 ?? '').trim();
         return {
-        id,
-        name: `${id} ${description}`.trim(),
-        floor: row.field_1,
-        capacity: row.field_5,
-        building: row.field_6,
-        type: row.type,
-      };
+          id,
+          name: `${id} ${description}`.trim(),
+          floor: row.field_1,
+          capacity: row.field_5,
+          building: row.field_6,
+          type: row.type,
+        };
       })
       .filter((room) => !isHidden(room));
   });
