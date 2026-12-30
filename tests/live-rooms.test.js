@@ -62,3 +62,26 @@ test('refuses a booking it cannot read rather than calling the room free', async
   answer = () => ({ rows: [{ field_3: '7A', start_time: null, end_time: null }] });
   await assert.rejects(source.listBookings(day('2030-01-10')), /missing its room or time/);
 });
+
+test('clearCache forces fresh room and booking reads and resets lastUpdated', async () => {
+  source.clearCache();
+  asked.length = 0;
+  answer = (message) => ({ rows: message.table === 'rooms' ? [row('7A')] : [] });
+  await source.listRooms();
+  await source.listBookings(day('2030-01-11'));
+  assert.equal(asked.length, 2);
+  assert.equal(typeof source.lastUpdated(), 'number');
+
+  // Cached reads do not hit the backend again.
+  await source.listRooms();
+  await source.listBookings(day('2030-01-11'));
+  assert.equal(asked.length, 2);
+
+  // Clearing cache resets lastUpdated and forces a refetch.
+  source.clearCache();
+  assert.equal(source.lastUpdated(), null);
+  await source.listRooms();
+  await source.listBookings(day('2030-01-11'));
+  assert.equal(asked.length, 4);
+  assert.equal(typeof source.lastUpdated(), 'number');
+});
