@@ -6,20 +6,6 @@
   const DAY_START = '08:00';
   const DAY_END = '18:00';
 
-  const copyText = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const area = h('textarea', { value: text });
-      area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      if (!ok) throw new Error('clipboard unavailable');
-    }
-  };
-
   const isSameFloor = (floor, homeFloor) =>
     homeFloor != null && homeFloor !== '' && String(floor) === String(homeFloor);
 
@@ -274,27 +260,6 @@
           bookingsUnknown ? 'Availability unknown' : selectedFree && freeEntry.freeUntil ? `Free until ${timeOf(freeEntry.freeUntil)}` : selectedFree ? 'Free for the rest of the day' : nextFree > start ? `Free after ${timeOf(nextFree)}` : null,
         ].filter(Boolean);
         const status = bookingsUnknown ? 'Unknown' : selectedFree ? 'Available' : 'Booked';
-        let copiedTimer;
-        const copyButton = h('button', {
-          type: 'button',
-          class: 'copy-btn',
-          'aria-label': `Copy ${room.name}`,
-          onclick: async () => {
-            try {
-              await copyText(room.name);
-              copyButton.textContent = 'Copied';
-              copyButton.dataset.copied = 'true';
-              announce(`Copied ${room.name}`);
-              clearTimeout(copiedTimer);
-              copiedTimer = setTimeout(() => {
-                copyButton.textContent = 'Copy';
-                delete copyButton.dataset.copied;
-              }, 1500);
-            } catch {
-              announce(`Could not copy ${room.name}`);
-            }
-          },
-        }, 'Copy');
         return h('article', { class: 'room-card' },
           h('div', { class: 'room-heading' },
             h('div', {},
@@ -304,13 +269,11 @@
           h('div', { class: 'timeline-labels', 'aria-hidden': 'true' },
             h('span', {}, '08:00'), h('span', {}, `${timeOf(start)}–${timeOf(end)} selected`), h('span', {}, '18:00')),
           timeline,
-          h('div', { class: 'room-footer' },
-            h('details', { class: 'room-details' },
-              h('summary', {}, 'Open periods'),
-              h('p', {}, bookingsUnknown ? 'Schedule unavailable' : openRanges.length
-                ? openRanges.map(([from, to]) => `${timeOf(from)}–${timeOf(to)}`).join(' · ')
-                : 'No open time between 08:00 and 18:00')),
-            copyButton));
+          h('details', { class: 'room-details' },
+            h('summary', {}, 'Open periods'),
+            h('p', {}, bookingsUnknown ? 'Schedule unavailable' : openRanges.length
+              ? openRanges.map(([from, to]) => `${timeOf(from)}–${timeOf(to)}`).join(' · ')
+              : 'No open time between 08:00 and 18:00')));
       };
 
       const setDuration = (minutes) => {

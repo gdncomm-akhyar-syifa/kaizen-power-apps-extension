@@ -102,16 +102,9 @@ input:hover, select:hover { border-color: var(--muted); }
 .timeline-requested { position: absolute; z-index: 2; top: -1px; bottom: -1px; min-width: 3px; border: 1.5px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
 .timeline-booking { position: absolute; z-index: 1; top: 0; bottom: 0; min-width: 2px; background: var(--occupied); }
 .availability-track.is-unknown { background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--unknown) 5px 7px); box-shadow: inset 0 0 0 1px var(--unknown); }
-.room-footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-top: 7px; }
-.room-details { flex: 1; min-width: 0; color: var(--muted); font-size: 11px; }
+.room-details { margin-top: 7px; color: var(--muted); font-size: 11px; }
 .room-details summary { width: fit-content; cursor: pointer; font-weight: 600; }
 .room-details p { margin: 5px 0 0; line-height: 1.6; font-variant-numeric: tabular-nums; }
-.copy-btn {
-  flex: none; min-height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px;
-  background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 600;
-}
-.copy-btn:hover { background: var(--surface); color: var(--ink); border-color: var(--muted); }
-.copy-btn[data-copied="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .room-foot { margin-top: 5px; color: var(--muted); font-size: 11px; }
 .state { display: grid; gap: 8px; padding: 28px 18px; color: var(--muted); }
 .state strong { color: var(--ink); font-size: 15px; }
