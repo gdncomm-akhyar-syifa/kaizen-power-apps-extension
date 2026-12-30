@@ -104,12 +104,12 @@
         }
         for (const [floor, list] of floors) {
           children.push(h('h3', { class: 'floor' }, `Floor ${floor}`));
-          for (const entry of list) children.push(roomRow(entry, start, end));
+          for (const entry of list) children.push(roomRow(entry, bookings, start, end));
         }
         results.replaceChildren(...children);
       };
 
-      const roomRow = ({ room, freeUntil }, start, end) => {
+      const roomRow = ({ room, freeUntil }, bookings, start, end) => {
         const slot = `${timeOf(start)}–${timeOf(end)}`;
         const button = source.bookRoom ? h('button', {
           class: 'plain',
@@ -134,15 +134,25 @@
         }, 'Book') : null;
         const seats = room.capacity == null ? '' : `${room.capacity} seats · `;
         const until = freeUntil ? `free until ${timeOf(freeUntil)}` : 'free for the rest of the day';
-        const span = freeUntil ? Math.max(0, Math.min(100, ((freeUntil - start) / Math.max(1, end - start)) * 100)) : 100;
+        const date = isoDate(new Date(start));
+        const dayStart = at(date, '08:00');
+        const dayEnd = at(date, '18:00');
+        const dayLength = dayEnd - dayStart;
+        const position = (time) => Math.max(0, Math.min(100, ((time - dayStart) / dayLength) * 100));
+        const roomBookings = bookings.filter((booking) => booking.roomId === room.id && booking.end > dayStart && booking.start < dayEnd);
+        const timeline = h('div', { class: 'availability-track', role: 'img', 'aria-label': `${room.name}: requested slot ${slot} is free; other bookings shown across 08:00 to 18:00` },
+          h('span', { class: 'timeline-requested', style: `left:${position(start)}%;width:${Math.max(0, position(end) - position(start))}%` }),
+          ...roomBookings.map((booking) => h('span', {
+            class: 'timeline-booking',
+            style: `left:${position(Math.max(dayStart, booking.start))}%;width:${Math.max(0.5, position(Math.min(dayEnd, booking.end)) - position(Math.max(dayStart, booking.start)))}%`,
+          })));
         return h('div', { class: 'room-card' },
           h('div', { class: 'room-main' },
             h('div', {},
               h('strong', {}, room.name),
               h('span', { class: 'detail' }, `${seats}${until}`)),
             button),
-          h('div', { class: 'availability-track', role: 'img', 'aria-label': `${room.name}: requested time slot availability` },
-            h('span', { class: 'availability-free', style: `width:${span}%` })),
+          timeline,
         );
       };
 
