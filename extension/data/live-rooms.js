@@ -36,22 +36,31 @@
 
   const isHidden = (room) =>
     (K.config?.hiddenRooms ?? []).some((rule) =>
-      Object.entries(rule).every(([key, value]) => room[key] === value));
+      Object.entries(rule).every(([key, value]) => key === 'floor'
+        ? String(room.floor ?? '').trim() === String(value).trim()
+        : room[key] === value));
 
   const rooms = remember(ROOMS_FRESH_FOR, async () => {
     const rows = await read('rooms', { $top: 2000 }, [
       'Title', 'active', 'type', 'field_1', 'field_3', 'field_5', 'field_6',
     ]);
     return rows
-      .filter((row) => row.active !== false && row.Title)
-      .map((row) => ({
-        id: row.Title.trim(),
-        name: `${row.Title.trim()} ${(row.field_3 ?? '').trim()}`.trim(),
-        floor: row.field_1,
-        capacity: row.field_5,
-        building: row.field_6,
-        type: row.type,
-      }))
+      .filter((row) => {
+        const active = String(row.active ?? '').trim().toLowerCase();
+        return active !== 'false' && active !== '0' && String(row.Title ?? '').trim() !== '';
+      })
+      .map((row) => {
+        const id = String(row.Title).trim();
+        const description = String(row.field_3 ?? '').trim();
+        return {
+          id,
+          name: `${id} ${description}`.trim(),
+          floor: row.field_1,
+          capacity: row.field_5,
+          building: row.field_6,
+          type: row.type,
+        };
+      })
       .filter((room) => !isHidden(room));
   });
 

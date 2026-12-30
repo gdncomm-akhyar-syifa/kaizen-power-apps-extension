@@ -1,12 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "Kaizen",
-  "version": "0.1.0",
-  "description": "Faster room and meal booking for the office Power App.",
+  "name": "Kaizen Free Rooms",
+  "version": "0.2.0",
+  "description": "Find available office meeting rooms in the Power App.",
   "minimum_chrome_version": "119",
   "permissions": ["storage"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Open Kaizen" },
+  "action": { "default_title": "Open Kaizen Free Rooms" },
+  "web_accessible_resources": [
+    {
+      "resources": ["assets/bliextension-logo.png"],
+      "matches": ["https://*.powerapps.com/*"]
+    }
+  ],
   "content_scripts": [
     {
       "matches": ["https://*.powerapps.com/*", "https://*.powerplatform.com/*"],
@@ -18,7 +24,7 @@
     },
     {
       "matches": ["https://*.powerapps.com/*", "https://*.powerplatform.com/*"],
-      "js": ["core/sanitize.js", "bridge/relay.js"],
+      "js": ["bridge/relay.js"],
       "run_at": "document_start",
       "all_frames": true,
       "match_origin_as_fallback": true
@@ -30,14 +36,10 @@
         "core/registry.js",
         "core/dates.js",
         "core/availability.js",
-        "core/meal-plan.js",
         "data/live-rooms.js",
-        "data/demo-meals.js",
         "widget/dom.js",
         "widget/styles.js",
         "features/rooms.js",
-        "features/meals.js",
-        "features/connect.js",
         "widget/shell.js"
       ],
       "run_at": "document_idle"

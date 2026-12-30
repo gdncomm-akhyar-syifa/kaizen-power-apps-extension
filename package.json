@@ -1,6 +1,6 @@
 {
   "name": "kaizen",
   "private": true,
-  "description": "Browser extension that adds faster room and meal booking to the office Power App",
+  "description": "Read-only free meeting room finder for the office Power App",
   "scripts": { "test": "node --test" }
 }

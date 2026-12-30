@@ -9,7 +9,7 @@ globalThis.chrome = {
 const K = require('./load')(
   'core/registry.js', 'core/dates.js', 'core/availability.js', 'data/live-rooms.js',
 );
-K.config = { hiddenRooms: [{ building: 'Main building', type: 'Internal', floor: 2 }] };
+K.config = { hiddenRooms: [{ floor: 2 }] };
 const source = K.sourceFor('rooms');
 const row = (Title, extra = {}) => ({
   Title, active: true, type: 'Internal', field_1: 7, field_3: ' Room ', field_5: 4,
@@ -19,12 +19,13 @@ const day = (date) => ({ from: K.dates.at(date, '10:00'), to: K.dates.at(date, '
 
 test('turns list rows into rooms and leaves out the ones the app leaves out', async () => {
   answer = () => ({
-    rows: [row('7A'), row('7B', { active: false }), row('2A', { field_1: 2 }),
+    rows: [row('7A'), row('7B', { active: false }), row('7C', { active: 'false' }),
+      row('7D', { active: 0 }), row('   '), row('2A', { field_1: 2 }),
+      row('2B', { field_1: '2' }),
       row('2C', { field_1: 2, type: 'External' })],
   });
   assert.deepEqual(await source.listRooms(), [
     { id: '7A', name: '7A Room', floor: 7, capacity: 4, building: 'Main building', type: 'Internal' },
-    { id: '2C', name: '2C Room', floor: 2, capacity: 4, building: 'Main building', type: 'External' },
   ]);
 });
 
