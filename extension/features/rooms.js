@@ -42,6 +42,13 @@
 
       const dateInput = h('input', { type: 'date', value: state.date, 'aria-label': 'Meeting date' });
       const timeInput = h('input', { type: 'time', step: 900, value: state.time, 'aria-label': 'Start time' });
+      const durationEnd = h('span', { class: 'duration-end', 'aria-live': 'polite' });
+      const updateDurationEnd = (minutes = state.minutes) => {
+        const end = at(state.date, state.time) + minutes * 60000;
+        const nextDay = isoDate(new Date(end)) !== state.date;
+        durationEnd.textContent = `Meeting ends ${nextDay ? 'next day ' : ''}at ${timeOf(end)}`;
+      };
+      updateDurationEnd();
       const peopleInput = h('input', { type: 'number', min: 1, max: 100, value: state.people, 'aria-label': 'Number of people' });
       const searchInput = h('input', { type: 'search', placeholder: 'Search room name or floor…', 'aria-label': 'Search rooms' });
       const search = h('div', { class: 'search-wrap' },
@@ -209,7 +216,7 @@
         const timeline = h('div', {
           class: `availability-track${bookingsUnknown ? ' is-unknown' : ''}`,
           role: 'img',
-          'aria-label': `${room.name}: ${bookingsUnknown ? 'availability unknown' : selectedFree ? 'selected time is available' : 'booked during the selected time'}; selected ${timeOf(start)} to ${timeOf(end)}; timeline from 08:00 to 18:00`,
+          'aria-label': `${room.name}: ${bookingsUnknown ? 'availability unknown' : selectedFree ? 'selected time is available' : 'booked during the selected time'}; selected ${timeOf(start)} to ${timeOf(end)} for ${end - start} minutes; timeline from 08:00 to 18:00`,
         },
         !bookingsUnknown && h('span', { class: 'timeline-day-open' }),
         ...roomBookings.map((booking) => h('span', {
@@ -233,7 +240,7 @@
               h('div', { class: 'room-meta' }, ...meta.map((item) => h('span', {}, item)))),
             h('span', { class: `room-status${bookingsUnknown ? ' is-unknown' : selectedFree ? '' : ' is-booked'}` }, status)),
           h('div', { class: 'timeline-labels', 'aria-hidden': 'true' },
-            h('span', {}, '08:00'), h('span', {}, `${timeOf(start)}–${timeOf(end)} selected`), h('span', {}, '18:00')),
+            h('span', {}, '08:00'), h('span', {}, `${timeOf(start)}–${timeOf(end)} · ${state.minutes} min`), h('span', {}, '18:00')),
           timeline,
           h('details', { class: 'room-details' },
             h('summary', {}, 'Open periods'),
@@ -247,6 +254,7 @@
         duration.value = String(minutes);
         customDuration.hidden = true;
         customInput.value = String(minutes);
+        updateDurationEnd();
         save('rooms.minutes', minutes);
         refresh();
       };
@@ -267,8 +275,16 @@
         customInput.setCustomValidity('');
         setDuration(value);
       };
-      dateInput.onchange = () => { if (dateInput.value) { state.date = dateInput.value; refresh(); } };
-      timeInput.onchange = () => { if (timeInput.value) { state.time = timeInput.value; refresh(); } };
+      customInput.oninput = () => {
+        const value = Number(customInput.value);
+        if (Number.isInteger(value) && value >= 15 && value <= 480 && value % 15 === 0) updateDurationEnd(value);
+      };
+      dateInput.onchange = () => {
+        if (dateInput.value) { state.date = dateInput.value; updateDurationEnd(); refresh(); }
+      };
+      timeInput.onchange = () => {
+        if (timeInput.value) { state.time = timeInput.value; updateDurationEnd(); refresh(); }
+      };
       peopleInput.onchange = () => {
         state.people = Math.max(1, Math.min(100, Number(peopleInput.value) || 1));
         peopleInput.value = state.people;
@@ -287,7 +303,7 @@
             h('label', { class: 'field' }, 'Date', dateInput),
             h('label', { class: 'field' }, 'Start time', timeInput)),
           h('div', { class: 'pair' },
-            h('label', { class: 'field' }, 'Duration', duration),
+            h('label', { class: 'field duration-field' }, 'Duration', duration, durationEnd),
             h('label', { class: 'field' }, 'People', peopleInput)),
           customDuration,
           h('label', { class: 'field' }, 'Find a room', search)),

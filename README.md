@@ -9,6 +9,7 @@ A Chrome/Edge extension that adds a focused, read-only room availability panel t
 - Filters between Sarana Jaya and Office Semarang, and between Internal and External rooms.
 - Searches room names and floors.
 - Filters by meeting date, start time, duration (including custom 15-minute increments), and attendee count.
+- Shows the calculated meeting end time beside duration, including custom durations.
 - Defaults to rooms available for the selected meeting, with an **All rooms** view for exploring the day.
 - Shows each room's 08:00–18:00 availability, booked periods, selected meeting window, and unknown data state.
 - Uses the Blibli Extension logo in the room finder header.

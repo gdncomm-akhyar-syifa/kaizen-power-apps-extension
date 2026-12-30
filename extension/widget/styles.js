@@ -5,8 +5,9 @@
 }
 :host {
   --bg: #ffffff; --surface: #f3f4f6; --line: #e5e7eb; --ink: #111827; --muted: #6b7280;
-  --primary: #2563eb; --primary-soft: #dbeafe; --available: #16a34a; --available-ink: #15803d; --available-soft: #f0fdf4;
-  --booked: #ef4444; --booked-ink: #b91c1c; --unknown: #6b7280; --focus: #2563eb;
+  --primary: #2563eb; --primary-soft: #dbeafe; --available: #15803d; --available-ink: #166534; --available-soft: #ecfdf3;
+  --booked: #b42318; --booked-ink: #912018; --unknown: #64748b; --focus: #2563eb;
+  --selected-fill: rgb(37 99 235 / .36);
   all: initial; position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
   color: var(--ink); font: 14px/1.45 'IBM Plex Sans', "Segoe UI", system-ui, sans-serif;
 }
@@ -15,6 +16,7 @@
     --bg: #111827; --surface: #1f2937; --line: #374151; --ink: #f9fafb; --muted: #9ca3af;
     --primary: #60a5fa; --primary-soft: #1e3a8a; --available: #22c55e; --available-ink: #4ade80; --available-soft: #052e16;
     --booked: #f87171; --booked-ink: #fca5a5; --unknown: #9ca3af; --focus: #93c5fd;
+    --selected-fill: rgb(96 165 250 / .42);
   }
 }
 * { box-sizing: border-box; }
@@ -47,6 +49,7 @@ button:disabled { opacity: .55; cursor: default; }
 .controls { display: grid; gap: 13px; padding: 16px 18px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .filter-grid, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
+.duration-end { color: var(--primary); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 input, select {
   width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid var(--line);
   border-radius: 9px; background: var(--bg); color: var(--ink); font-size: 14px; color-scheme: light dark;
@@ -88,11 +91,11 @@ input:hover, select:hover { border-color: var(--muted); }
 .room-status.is-booked { background: color-mix(in srgb, var(--booked) 9%, var(--bg)); color: var(--booked-ink); }
 .room-status.is-unknown { background: var(--surface); color: var(--muted); }
 .timeline-labels { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; margin-top: 12px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-.timeline-labels span:nth-child(2) { justify-self: center; padding: 2px 6px; border: 1px solid var(--primary); border-radius: 5px; color: var(--primary); font-weight: 600; white-space: nowrap; }
+.timeline-labels span:nth-child(2) { justify-self: center; padding: 3px 8px; border: 1px solid var(--primary); border-radius: 6px; background: var(--primary); color: #fff; font-weight: 600; white-space: nowrap; }
 .timeline-labels span:last-child { justify-self: end; }
-.availability-track { position: relative; height: 12px; margin-top: 4px; overflow: hidden; border-radius: 7px; background: var(--unknown); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .04); }
+.availability-track { position: relative; height: 15px; margin-top: 4px; overflow: hidden; border-radius: 8px; background: var(--unknown); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
 .timeline-day-open { position: absolute; inset: 0; background: var(--available); }
-.timeline-requested { position: absolute; z-index: 2; top: -1px; bottom: -1px; min-width: 3px; border: 1.5px solid var(--primary); border-radius: 6px; background: color-mix(in srgb, var(--primary-soft) 62%, transparent); }
+.timeline-requested { position: absolute; z-index: 2; top: -1px; bottom: -1px; min-width: 4px; border: 2px solid var(--primary); border-radius: 8px; background: var(--selected-fill); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .82); }
 .timeline-booking { position: absolute; z-index: 1; top: 0; bottom: 0; min-width: 2px; background: var(--booked); }
 .availability-track.is-unknown { background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--unknown) 5px 7px); box-shadow: inset 0 0 0 1px var(--unknown); }
 .room-details { margin-top: 7px; color: var(--muted); font-size: 11px; }
