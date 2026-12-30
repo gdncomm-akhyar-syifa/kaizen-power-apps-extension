@@ -1,5 +1,6 @@
 (() => {
   const K = (globalThis.Kaizen ??= {});
+  const { h } = K;
   const { at, isoDate, addDays, timeOf, roundDown } = K.dates;
 
   const DURATIONS = [[30, '30 min'], [60, '1 hour'], [90, '1.5 hours'], [120, '2 hours'], [240, '4 hours']];
@@ -24,7 +25,6 @@
       const results = h('div', { class: 'results' });
       const filters = h('div', { class: 'filter-grid' });
       let latest = 0;
-      let loadedRooms = [];
 
       const refresh = async () => {
         const run = ++latest;
@@ -40,7 +40,6 @@
             source.listBookings({ from: start, to: Math.max(dayEnd, end) }),
           ]);
           if (run !== latest) return;
-          loadedRooms = rooms;
           showFilters(rooms);
           const wanted = rooms.filter((room) =>
             (!state.building || String(room.building ?? '') === state.building) &&
