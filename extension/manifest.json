@@ -10,7 +10,7 @@
   "web_accessible_resources": [
     {
       "resources": ["assets/bliextension-logo.png"],
-      "matches": ["https://apps.powerapps.com/play/*"]
+      "matches": ["https://*.powerapps.com/*"]
     }
   ],
   "content_scripts": [
