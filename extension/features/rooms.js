@@ -1,6 +1,5 @@
 (() => {
   const K = (globalThis.Kaizen ??= {});
-  const { h, chips } = K;
   const { at, isoDate, addDays, timeOf, roundDown } = K.dates;
 
   const DURATIONS = [[30, '30 min'], [60, '1 hour'], [90, '1.5 hours'], [120, '2 hours'], [240, '4 hours']];
@@ -17,18 +16,20 @@
         time: timeOf(now),
         minutes: await prefs.get('rooms.minutes', 60),
         people: await prefs.get('rooms.people', 1),
-        building: await prefs.get('rooms.building', null),
-        type: await prefs.get('rooms.type', 'Internal'),
+        // v2 keys deliberately clear the old implicit "Internal" filter. Start with all rooms.
+        building: await prefs.get('rooms.building.v2', ''),
+        type: await prefs.get('rooms.type.v2', ''),
+        custom: false,
       };
       const results = h('div', { class: 'results' });
-      const filters = h('div', { class: 'pair', hidden: true });
+      const filters = h('div', { class: 'filter-grid' });
       let latest = 0;
+      let loadedRooms = [];
 
       const refresh = async () => {
         const run = ++latest;
         const start = at(state.date, state.time);
         const end = start + state.minutes * 60000;
-        // Quick answers replace the list directly, without a flash of "Loading".
         const slow = setTimeout(() => {
           if (run === latest) results.replaceChildren(h('p', { role: 'status' }, 'Loading rooms…'));
         }, 200);
@@ -38,17 +39,16 @@
             source.listRooms(),
             source.listBookings({ from: start, to: Math.max(dayEnd, end) }),
           ]);
-          // A newer search has started since, so this answer is out of date.
           if (run !== latest) return;
+          loadedRooms = rooms;
           showFilters(rooms);
           const wanted = rooms.filter((room) =>
-            (!room.building || room.building === state.building) &&
-            (!room.type || room.type === state.type));
-          show(
-            K.freeRooms({ rooms: wanted, bookings, start, end, minCapacity: state.people }),
-            start,
-            end,
-          );
+            (!state.building || String(room.building ?? '') === state.building) &&
+            (!state.type || String(room.type ?? '') === state.type));
+          const free = K.freeRooms({
+            rooms: wanted, bookings, start, end, minCapacity: state.people,
+          });
+          show(free, wanted, bookings, start, end);
         } catch (error) {
           if (run !== latest) return;
           results.replaceChildren(
@@ -60,57 +60,64 @@
         }
       };
 
-      // Building and meeting type only appear when there is something to choose between.
       const showFilters = (rooms) => {
-        const picker = (key, label) => {
-          const counts = Map.groupBy(rooms.filter((r) => r[key]), (r) => r[key]);
-          const names = [...counts.keys()].sort();
-          if (names.length && !names.includes(state[key])) {
-            state[key] = names.reduce((a, b) => (counts.get(b).length > counts.get(a).length ? b : a));
-          }
-          if (names.length < 2) return null;
+        const picker = (key, label, allLabel) => {
+          const names = [...new Set(rooms.map((r) => r[key]).filter((v) => v != null && String(v).trim() !== '').map(String))].sort();
+          if (!names.length) return null;
           const select = h('select', {
             onchange: () => {
               state[key] = select.value;
-              prefs.set(`rooms.${key}`, select.value);
+              prefs.set(`rooms.${key}.v2`, select.value);
               refresh();
             },
-          }, names.map((name) => h('option', { value: name }, name)));
-          select.value = state[key];
+          },
+          h('option', { value: '' }, allLabel),
+          names.map((name) => h('option', { value: name }, name)));
+          select.value = names.includes(state[key]) ? state[key] : '';
+          if (select.value !== state[key]) state[key] = '';
           return h('label', { class: 'field' }, label, select);
         };
-        if (filters.children.length) return;
-        filters.append(...[picker('building', 'Building'), picker('type', 'Meeting type')].filter(Boolean));
+        filters.replaceChildren(
+          ...[picker('building', 'Building', 'All buildings'), picker('type', 'Room type', 'All room types')].filter(Boolean),
+        );
         filters.hidden = !filters.children.length;
       };
 
-      const show = (free, start, end) => {
+      const show = (free, wanted, bookings, start, end) => {
         const slot = `${timeOf(start)}–${timeOf(end)}`;
-        const floors = Map.groupBy(free, ({ room }) => room.floor);
-        results.replaceChildren(
-          h('p', { class: 'summary' }, free.length
-            ? `${free.length} ${free.length === 1 ? 'room' : 'rooms'} free, ${slot}`
-            : `No rooms free, ${slot}`),
-          free.length ? '' : h('p', {}, 'Try a shorter meeting, fewer people or another time.'),
-          free.length && !source.bookRoom
-            ? h('p', { class: 'detail' }, 'Kaizen cannot book yet. Book the one you want in the app.')
-            : '',
-          ...[...floors].flatMap(([floor, list]) => [
-            h('h3', { class: 'floor' }, `Floor ${floor}`),
-            ...list.map((entry) => roomRow(entry, start, end, slot)),
-          ]),
-        );
+        const floors = Map.groupBy(free, ({ room }) => room.floor ?? 'Other');
+        const summary = h('p', { class: 'summary' }, free.length
+          ? `${free.length} ${free.length === 1 ? 'room' : 'rooms'} available · ${slot}`
+          : `No rooms available · ${slot}`);
+        const children = [summary];
+        if (!free.length) {
+          children.push(h('p', { class: 'detail empty-help' }, 'Try a shorter duration, reduce the number of people, or choose another time.'));
+          for (const minutes of [30, 60, 90]) {
+            if (minutes >= state.minutes) continue;
+            children.push(h('button', {
+              class: 'plain suggestion',
+              onclick: () => { state.minutes = minutes; state.custom = false; duration.value = String(minutes); prefs.set('rooms.minutes', minutes); refresh(); },
+            }, `Try ${minutes} min instead`));
+          }
+        }
+        if (free.length && !source.bookRoom) {
+          children.push(h('p', { class: 'detail' }, 'Kaizen cannot book yet. Book the room in the Power App.'));
+        }
+        for (const [floor, list] of floors) {
+          children.push(h('h3', { class: 'floor' }, `Floor ${floor}`));
+          for (const entry of list) children.push(roomRow(entry, start, end));
+        }
+        results.replaceChildren(...children);
       };
 
-      const roomRow = ({ room, freeUntil }, start, end, slot) => {
-        let armed = false;
-        const button = h('button', {
+      const roomRow = ({ room, freeUntil }, start, end) => {
+        const slot = `${timeOf(start)}–${timeOf(end)}`;
+        const button = source.bookRoom ? h('button', {
           class: 'plain',
           'aria-label': `Book ${room.name}`,
           onclick: async () => {
-            // The second click confirms, because a booking is visible to everyone.
-            if (!armed) {
-              armed = true;
+            if (button.dataset.armed !== 'yes') {
+              button.dataset.armed = 'yes';
               button.className = 'primary';
               button.textContent = 'Confirm';
               button.setAttribute('aria-label', `Confirm booking ${room.name}, ${slot}`);
@@ -119,22 +126,25 @@
             button.disabled = true;
             try {
               await source.bookRoom({ roomId: room.id, start, end });
-              announce(source.isDemo
-                ? `Sample only: ${room.name} was not really booked`
-                : `Booked ${room.name}, ${slot}`);
+              announce(source.isDemo ? `Sample only: ${room.name} was not really booked` : `Booked ${room.name}, ${slot}`);
             } catch (error) {
               announce(`${room.name} was not booked: ${error.message}`);
             }
             refresh();
           },
-        }, 'Book');
-        const seats = room.capacity == null ? '' : `${room.capacity} seats, `;
-        return h('div', { class: 'row' },
-          h('div', {},
-            h('strong', {}, room.name),
-            h('span', { class: 'detail' },
-              `${seats}${freeUntil ? `free until ${timeOf(freeUntil)}` : 'free for the rest of the day'}`)),
-          source.bookRoom && button);
+        }, 'Book') : null;
+        const seats = room.capacity == null ? '' : `${room.capacity} seats · `;
+        const until = freeUntil ? `free until ${timeOf(freeUntil)}` : 'free for the rest of the day';
+        const span = freeUntil ? Math.max(0, Math.min(100, ((freeUntil - start) / Math.max(1, end - start)) * 100)) : 100;
+        return h('div', { class: 'room-card' },
+          h('div', { class: 'room-main' },
+            h('div', {},
+              h('strong', {}, room.name),
+              h('span', { class: 'detail' }, `${seats}${until}`)),
+            button),
+          h('div', { class: 'availability-track', role: 'img', 'aria-label': `${room.name}: requested time slot availability` },
+            h('span', { class: 'availability-free', style: `width:${span}%` })),
+        );
       };
 
       const onField = (key, read = (v) => v) => (event) => {
@@ -142,6 +152,44 @@
         state[key] = read(event.target.value);
         refresh();
       };
+
+      const duration = h('select', {
+        'aria-label': 'Meeting duration',
+        onchange: () => {
+          state.custom = duration.value === 'custom';
+          if (!state.custom) {
+            state.minutes = Number(duration.value);
+            prefs.set('rooms.minutes', state.minutes);
+            customDuration.hidden = true;
+            refresh();
+          } else {
+            customDuration.hidden = false;
+            customInput.focus();
+          }
+        },
+      },
+      DURATIONS.map(([value, label]) => h('option', { value: String(value) }, label)),
+      h('option', { value: 'custom' }, 'Custom…'));
+      duration.value = DURATIONS.some(([v]) => v === state.minutes) ? String(state.minutes) : 'custom';
+
+      const customInput = h('input', {
+        type: 'number', min: 15, max: 480, step: 15, value: state.minutes,
+        'aria-label': 'Custom duration in minutes',
+        onchange: () => {
+          const value = Number(customInput.value);
+          if (!Number.isInteger(value) || value < 15 || value > 480 || value % 15 !== 0) {
+            customInput.setCustomValidity('Enter 15–480 minutes in 15-minute increments.');
+            customInput.reportValidity();
+            return;
+          }
+          customInput.setCustomValidity('');
+          state.minutes = value;
+          prefs.set('rooms.minutes', value);
+          refresh();
+        },
+      });
+      const customDuration = h('label', { class: 'field custom-duration', hidden: duration.value !== 'custom' },
+        'Custom minutes (15–480)', customInput);
 
       root.append(
         h('div', { class: 'controls' },
@@ -151,25 +199,18 @@
               h('input', { type: 'date', value: state.date, onchange: onField('date') })),
             h('label', { class: 'field' }, 'Start',
               h('input', { type: 'time', step: 900, value: state.time, onchange: onField('time') }))),
-          chips({
-            label: 'Length',
-            options: DURATIONS,
-            selected: state.minutes,
-            onchange: (minutes) => {
-              state.minutes = minutes;
-              prefs.set('rooms.minutes', minutes);
-              refresh();
-            },
-          }),
-          h('label', { class: 'field' }, 'People',
-            h('input', {
-              type: 'number', min: 1, value: state.people,
-              onchange: onField('people', (value) => {
-                const people = Math.max(1, Number(value) || 1);
-                prefs.set('rooms.people', people);
-                return people;
-              }),
-            }))),
+          h('div', { class: 'pair' },
+            h('label', { class: 'field' }, 'Duration', duration),
+            h('label', { class: 'field' }, 'People',
+              h('input', {
+                type: 'number', min: 1, max: 100, value: state.people,
+                onchange: onField('people', (value) => {
+                  const people = Math.max(1, Math.min(100, Number(value) || 1));
+                  prefs.set('rooms.people', people);
+                  return people;
+                }),
+              }))),
+          customDuration),
         results,
       );
       await refresh();
