@@ -49,7 +49,7 @@ button:disabled { opacity: .55; cursor: default; }
 .controls { display: grid; gap: 13px; padding: 16px 18px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .filter-grid, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
-.duration-end { color: var(--primary); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.duration-end { grid-column: 1 / -1; margin-top: -8px; color: var(--primary); font-size: 12px; line-height: 1.35; font-weight: 600; font-variant-numeric: tabular-nums; }
 input, select {
   width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid var(--line);
   border-radius: 9px; background: var(--bg); color: var(--ink); font-size: 14px; color-scheme: light dark;
