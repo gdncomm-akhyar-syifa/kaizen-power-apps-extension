@@ -6,7 +6,7 @@ A Chrome/Edge extension that adds a small panel to the office Power App:
 - **Meals**: fill a week or two in one go, change single days, order everything with one button.
 - **Diagnostics**: an optional developer-only recorder for investigating how the app talks to its backend.
 
- > **Status:** Free rooms reads live data but cannot book yet. Room filters now default to all room types,
+> **Status:** Free rooms reads live data but cannot book yet. Room filters now default to all room types,
 > and custom durations are supported. Meals still shows **sample data** only; live ordering is not implemented.
 > Diagnostics is hidden by default and can be enabled with `developerMode: true` in your local `config.js`.
 > See [NEXT_STEPS.md](NEXT_STEPS.md) for what to build next.
@@ -17,8 +17,9 @@ A Chrome/Edge extension that adds a small panel to the office Power App:
    The extension will not load without it.
 2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and pick the `extension` folder.
-4. For developer diagnostics only, set `developerMode: true` in your local `extension/config.js` and reload the extension.
 4. Open the Power App and click **Rooms & meals** in the bottom right corner.
+
+For developer diagnostics only, set `developerMode: true` in your local `extension/config.js` and reload the extension.
 
 After changing a file, press reload on the extension card, then reload the app.
 
