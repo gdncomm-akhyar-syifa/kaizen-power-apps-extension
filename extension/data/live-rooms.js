@@ -54,7 +54,9 @@
 
   const isHidden = (room) =>
     (K.config?.hiddenRooms ?? []).some((rule) =>
-      Object.entries(rule).every(([key, value]) => room[key] === value));
+      Object.entries(rule).every(([key, value]) => key === 'floor'
+        ? String(room.floor ?? '').trim() === String(value).trim()
+        : room[key] === value));
 
   const rooms = remember(ROOMS_FRESH_FOR, async () => {
     const rows = await read('rooms', { $top: 2000 }, [

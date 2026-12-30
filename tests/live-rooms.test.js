@@ -21,11 +21,14 @@ test('turns list rows into rooms and leaves out the ones the app leaves out', as
   answer = () => ({
     rows: [row('7A'), row('7B', { active: false }), row('7C', { active: 'false' }),
       row('7D', { active: 0 }), row('   '), row('2A', { field_1: 2 }),
-      row('2C', { field_1: 2, type: 'External' })],
+      row('2B', { field_1: '2' }),
+      row('2C', { field_1: 2, type: 'External' }),
+      row('2D', { field_1: 2, field_6: 'Other building' })],
   });
   assert.deepEqual(await source.listRooms(), [
     { id: '7A', name: '7A Room', floor: 7, capacity: 4, building: 'Main building', type: 'Internal' },
     { id: '2C', name: '2C Room', floor: 2, capacity: 4, building: 'Main building', type: 'External' },
+    { id: '2D', name: '2D Room', floor: 2, capacity: 4, building: 'Other building', type: 'Internal' },
   ]);
 });
 
