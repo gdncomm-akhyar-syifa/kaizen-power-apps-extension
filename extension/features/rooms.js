@@ -95,7 +95,7 @@
             if (minutes >= state.minutes) continue;
             children.push(h('button', {
               class: 'plain suggestion',
-              onclick: () => { state.minutes = minutes; state.custom = false; duration.value = String(minutes); prefs.set('rooms.minutes', minutes); refresh(); },
+              onclick: () => { state.minutes = minutes; state.custom = false; duration.value = String(minutes); customDuration.hidden = true; prefs.set('rooms.minutes', minutes); refresh(); },
             }, `Try ${minutes} min instead`));
           }
         }
