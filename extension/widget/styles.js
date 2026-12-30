@@ -18,11 +18,10 @@ button { cursor: pointer; }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .launcher {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px;
+  display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px;
   border: 0; border-radius: 24px; color: #fff; background: #086b4d; font-weight: 650;
   box-shadow: 0 8px 24px rgb(0 0 0 / .22);
 }
-.launcher span { font-size: 18px; }
 .panel {
   display: flex; flex-direction: column; width: min(440px, calc(100vw - 32px));
   height: min(760px, calc(100vh - 32px)); overflow: hidden; background: var(--bg);
