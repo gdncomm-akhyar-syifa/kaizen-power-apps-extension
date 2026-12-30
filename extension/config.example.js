@@ -7,6 +7,4 @@
   // Rooms the app itself leaves out of its lists, for example:
   // { building: 'Main building', type: 'Internal', floor: 2 }
   hiddenRooms: [],
-  // Set true only when helping develop or troubleshoot Kaizen.
-  developerMode: false,
 };
