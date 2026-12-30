@@ -4,7 +4,7 @@
 
   K.registerFeature({
     id: 'connect',
-    title: 'Connect',
+    title: 'Diagnostics',
 
     async render(root, { send, announce }) {
       const box = h('div', { class: 'text' });
@@ -27,13 +27,13 @@
       };
 
       const showIntro = () => box.replaceChildren(
-        h('p', {}, 'Kaizen needs to learn how this app loads rooms and menus. Record yourself ' +
-          'using it once, then share the file with whoever is building Kaizen.'),
-        h('p', {}, 'Sign-in details are never recorded. Emails and fields that look like ' +
-          'people’s details are removed. The recording stays on this computer until you share it.'),
+        h('p', {}, 'Developer diagnostics records the Power App requests needed to build and troubleshoot Kaizen integrations. ' +
+          'It is not required for normal use. Record only the specific flow requested by the developer.'),
+        h('p', {}, 'Authentication headers and sign-in calls are excluded, and personal-looking fields are masked. ' +
+          'However, typed names or notes may remain. Inspect the recording carefully before sharing; it stays on this computer until you export or delete it.'),
         h('div', { class: 'actions' },
           h('button', { class: 'primary', onclick: () => send('recording:start') },
-            'Reload and start recording')),
+            'Start diagnostic recording')),
       );
 
       const showRecording = (count) => {
@@ -41,10 +41,10 @@
         box.replaceChildren(
           counter,
           h('ol', {},
-            h('li', {}, 'Open room booking and look at two different floors.'),
-            h('li', {}, 'Book a room you can cancel, then cancel it.'),
-            h('li', {}, 'Open food booking and look at two different days.'),
-            h('li', {}, 'Order a meal you want, or one you can cancel.')),
+            h('li', {}, 'Open room booking and inspect at least two floors.'),
+            h('li', {}, 'Do not create a real booking unless the developer explicitly asks; read-only browsing is enough for this capture.'),
+            h('li', {}, 'Open food booking and inspect two different days.'),
+            h('li', {}, 'Do not place or cancel a real meal order for diagnostics unless an approved test process is provided.')),
           h('div', { class: 'actions' },
             h('button', {
               class: 'primary',
