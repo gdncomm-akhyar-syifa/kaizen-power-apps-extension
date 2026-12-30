@@ -96,4 +96,11 @@ input, select {
   overflow-wrap: anywhere;
 }
 .status { padding: 10px 16px; border-top: 1px solid var(--line); background: var(--raised); }
+@media (max-width: 480px) {
+  :host { right: 8px; bottom: 8px; }
+  .panel { width: calc(100vw - 16px); height: calc(100vh - 16px); }
+  .controls { padding: 12px; gap: 10px; }
+  .results { padding: 12px; }
+  .filter-grid { grid-template-columns: 1fr 1fr; }
+}
 `;
