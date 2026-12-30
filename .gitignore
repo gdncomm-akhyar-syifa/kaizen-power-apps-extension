@@ -3,3 +3,4 @@ extension/config.js
 # Recordings can contain colleagues' names and booking codes.
 kaizen-recording*.json
 node_modules/
+.DS_Store
