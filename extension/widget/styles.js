@@ -46,7 +46,15 @@ button:disabled { cursor: default; opacity: .55; }
 .notice { padding: 9px 16px; background: var(--warn-bg); color: var(--warn-ink); font-size: 13px; }
 .body { flex: 1; overflow-y: auto; }
 .controls { display: grid; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.custom-duration { margin-top: -4px; }
+.room-card { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+.room-main { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.availability-track { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 8px; background: var(--raised); }
+.availability-free { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.suggestion { margin: 5px 5px 0 0; min-height: 32px; font-size: 12px; }
+.empty-help { margin-bottom: 8px; }
 .field { display: grid; gap: 4px; font-size: 13px; color: var(--soft); }
 input, select {
   width: 100%; min-width: 0; height: 36px; padding: 0 10px; color: var(--ink); font-size: 14px;
