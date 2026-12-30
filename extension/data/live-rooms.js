@@ -43,15 +43,22 @@
       'Title', 'active', 'type', 'field_1', 'field_3', 'field_5', 'field_6',
     ]);
     return rows
-      .filter((row) => row.active !== false && row.Title)
-      .map((row) => ({
-        id: row.Title.trim(),
-        name: `${row.Title.trim()} ${(row.field_3 ?? '').trim()}`.trim(),
+      .filter((row) => {
+        const active = String(row.active ?? '').trim().toLowerCase();
+        return active !== 'false' && active !== '0' && String(row.Title ?? '').trim() !== '';
+      })
+      .map((row) => {
+        const id = String(row.Title).trim();
+        const description = String(row.field_3 ?? '').trim();
+        return {
+        id,
+        name: `${id} ${description}`.trim(),
         floor: row.field_1,
         capacity: row.field_5,
         building: row.field_6,
         type: row.type,
-      }))
+      };
+      })
       .filter((room) => !isHidden(room));
   });
 
