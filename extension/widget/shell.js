@@ -3,6 +3,7 @@
   const K = globalThis.Kaizen;
   if (!location.pathname.includes(K.config.appId)) return;
   const { h } = K;
+  const features = K.features().filter((feature) => feature.id !== 'connect' || K.config.developerMode === true);
 
   const send = async (type) => {
     const reply = await chrome.runtime.sendMessage({ type });
@@ -21,7 +22,7 @@
   shadow.adoptedStyleSheets = [sheet];
 
   const notice = h('div', { class: 'notice' },
-    'Sample data. Nothing you book here reaches the real app yet.');
+    'Meals currently uses sample menus. Nothing is ordered in the real app.');
   const body = h('div', { class: 'body', role: 'tabpanel' });
   const status = h('div', { class: 'status', role: 'status', hidden: true });
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
@@ -68,7 +69,7 @@
     launcher.hidden = open;
     if (open) {
       // Reopen from scratch so "free now" really means now.
-      openFeature(current ?? K.features()[0]);
+      openFeature(current ?? features[0]);
       panel.querySelector('[aria-selected="true"]').focus();
     } else {
       leave?.();
@@ -77,7 +78,7 @@
     }
   };
 
-  for (const feature of K.features()) {
+  for (const feature of features) {
     tabs.append(h('button', {
       class: 'tab', role: 'tab', 'data-id': feature.id, onclick: () => openFeature(feature),
     }, feature.title));
@@ -97,7 +98,7 @@
   document.documentElement.append(host);
 
   if ((await send('recording:status')).on) {
-    current = K.features().find((f) => f.id === 'connect');
+    current = features.find((f) => f.id === 'connect') ?? null;
     toggle(true);
   }
 })();
