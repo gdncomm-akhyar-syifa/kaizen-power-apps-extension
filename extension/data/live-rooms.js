@@ -24,14 +24,32 @@
   // Keeps answers for a short while. A failed one is dropped, so "Try again" really does.
   const remember = (freshFor, load) => {
     const kept = new Map();
-    return (key) => {
+    const get = (key) => {
       const hit = kept.get(key);
       if (hit && Date.now() - hit.time < freshFor) return hit.answer;
-      const answer = load(key);
-      kept.set(key, { time: Date.now(), answer });
-      answer.catch(() => kept.delete(key));
-      return answer;
+      const entry = { time: Date.now(), fetchedAt: null, answer: null };
+      entry.answer = load(key).then(
+        (value) => {
+          entry.fetchedAt = Date.now();
+          return value;
+        },
+        (error) => {
+          kept.delete(key);
+          throw error;
+        },
+      );
+      kept.set(key, entry);
+      return entry.answer;
     };
+    get.clear = () => kept.clear();
+    get.lastUpdated = () => {
+      let latest = null;
+      for (const { fetchedAt } of kept.values()) {
+        if (fetchedAt != null && (latest == null || fetchedAt > latest)) latest = fetchedAt;
+      }
+      return latest;
+    };
+    return get;
   };
 
   const isHidden = (room) =>
@@ -100,5 +118,10 @@
       }
       return (await Promise.all(days.map(bookingsOn))).flat();
     },
+    clearCache() {
+      rooms.clear();
+      bookingsOn.clear();
+    },
+    lastUpdated: () => bookingsOn.lastUpdated(),
   });
 })();

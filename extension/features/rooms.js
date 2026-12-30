@@ -6,12 +6,15 @@
   const DAY_START = '08:00';
   const DAY_END = '18:00';
 
+  const isSameFloor = (floor, homeFloor) =>
+    homeFloor != null && homeFloor !== '' && String(floor) === String(homeFloor);
+
   K.registerFeature({
     id: 'rooms',
     title: 'Free rooms',
     needs: 'rooms',
 
-    async render(root, { source, prefs }) {
+    async render(root, { source, prefs, announce = () => {} }) {
       const now = roundDown(Date.now(), 15);
       const state = {
         date: isoDate(new Date(now)),
@@ -20,6 +23,7 @@
         people: await prefs.get('rooms.people', 1),
         building: await prefs.get('rooms.building.v2', 'Sarana Jaya'),
         type: await prefs.get('rooms.type.v2', 'Internal'),
+        homeFloor: await prefs.get('rooms.homeFloor', null),
         search: '',
         resultMode: 'available',
       };
@@ -55,12 +59,13 @@
         h('span', { class: 'search-icon', 'aria-hidden': 'true' }, '⌕'), searchInput);
 
       const save = (key, value) => { prefs.set(key, value); };
-      const refresh = async () => {
+      const refresh = async ({ force = false } = {}) => {
         const run = ++latest;
+        if (force) source.clearCache?.();
         const start = at(state.date, state.time);
         const end = start + state.minutes * 60000;
         results.replaceChildren(h('div', { class: 'state', role: 'status' },
-          h('strong', {}, 'Finding available rooms…'),
+          h('strong', {}, force ? 'Refreshing rooms…' : 'Finding available rooms…'),
           h('p', {}, 'Checking room capacity and existing bookings.')));
         try {
           const dayEnd = at(addDays(state.date, 1), '00:00');
@@ -78,14 +83,18 @@
             String(room.type ?? '') === state.type &&
             (!state.search || `${room.name} ${room.floor ?? ''} ${room.building ?? ''}`.toLowerCase().includes(state.search)));
           const suitable = filtered.filter((room) => room.capacity == null || room.capacity >= state.people);
-          const free = bookings ? K.freeRooms({ rooms: suitable, bookings, start, end, minCapacity: state.people }) : [];
-          renderResults(free, suitable, bookings, start, end, bookingResult.status === 'rejected');
+          const free = bookings
+            ? K.freeRooms({ rooms: suitable, bookings, start, end, minCapacity: state.people, homeFloor: state.homeFloor })
+            : [];
+          const updatedAt = bookingResult.status === 'fulfilled' ? (source.lastUpdated?.() ?? Date.now()) : null;
+          renderResults(free, suitable, bookings, start, end, bookingResult.status === 'rejected', updatedAt);
+          if (force) announce('Rooms refreshed');
         } catch (error) {
           if (run !== latest) return;
           results.replaceChildren(h('div', { class: 'state state-error' },
             h('strong', {}, 'Rooms could not be loaded'),
             h('p', {}, error.message),
-            h('button', { class: 'button-secondary', onclick: refresh }, 'Try again')));
+            h('button', { class: 'button-secondary', onclick: () => refresh({ force: true }) }, 'Try again')));
         }
       };
 
@@ -111,7 +120,8 @@
         );
       };
 
-      const renderResults = (free, filtered, bookings, start, end, bookingsUnknown) => {
+      const renderResults = (free, filtered, bookings, start, end, bookingsUnknown, updatedAt) => {
+        const rerender = () => renderResults(free, filtered, bookings, start, end, bookingsUnknown, updatedAt);
         const slot = `${timeOf(start)}–${timeOf(end)}`;
         const rooms = state.resultMode === 'available' ? free.map((entry) => entry.room) : filtered;
         const freeById = new Map(free.map((entry) => [entry.room.id, entry]));
@@ -120,12 +130,21 @@
             h('p', { class: 'summary' }, bookingsUnknown ? 'Availability unavailable' :
               `${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'} ${state.resultMode === 'available' ? 'available' : 'shown'}`),
             h('p', { class: 'summary-sub' }, `${state.date} · ${slot} · ${state.people} ${state.people === 1 ? 'person' : 'people'}`)),
-            h('span', { class: `live-indicator${bookingsUnknown ? ' data-unknown' : ''}` }, h('i', { class: 'live-dot' }), bookingsUnknown ? 'Data unavailable' : 'Live data'));
+          h('div', { class: 'live-meta' },
+            h('span', { class: `live-indicator${bookingsUnknown ? ' data-unknown' : ''}` },
+              h('i', { class: 'live-dot' }),
+              bookingsUnknown ? 'Data unavailable' : updatedAt ? `Updated ${timeOf(updatedAt)}` : 'Live data'),
+            h('button', {
+              type: 'button',
+              class: 'refresh-btn',
+              'aria-label': 'Refresh rooms and bookings',
+              onclick: () => refresh({ force: true }),
+            }, '↻ Refresh')));
         const modeSwitch = h('div', { class: 'result-switch', role: 'group', 'aria-label': 'Room results' },
           ...[['available', 'Available rooms'], ['all', 'All rooms']].map(([mode, label]) =>
             h('button', {
               type: 'button', class: 'result-option', 'aria-pressed': String(state.resultMode === mode),
-              onclick: () => { state.resultMode = mode; renderResults(free, filtered, bookings, start, end, bookingsUnknown); },
+              onclick: () => { state.resultMode = mode; rerender(); },
             }, label)));
         const children = [heading, modeSwitch,
           h('div', { class: 'info-banner' },
@@ -136,7 +155,7 @@
           children.push(h('div', { class: 'unknown-banner', role: 'status' },
             h('strong', {}, 'Booking data could not be confirmed.'),
             h('span', {}, 'Room timelines are marked unknown until live data is available.'),
-            h('button', { class: 'button-secondary', onclick: refresh }, 'Try again')));
+            h('button', { class: 'button-secondary', onclick: () => refresh({ force: true }) }, 'Try again')));
         }
 
         if (state.resultMode === 'available' && !bookingsUnknown && !free.length) {
@@ -167,28 +186,43 @@
           return;
         }
 
-        appendTimeline(children, rooms, bookings, freeById, start, end, bookingsUnknown);
+        appendTimeline(children, rooms, bookings, freeById, start, end, bookingsUnknown, rerender);
         results.replaceChildren(...children);
       };
 
-      const appendTimeline = (children, rooms, bookings, freeById, start, end, bookingsUnknown) => {
+      const appendTimeline = (children, rooms, bookings, freeById, start, end, bookingsUnknown, rerender) => {
         children.push(h('div', { class: 'timeline-key' },
           h('span', { class: 'key-item' }, h('i', { class: 'key-swatch' }), 'Available'),
           h('span', { class: 'key-item' }, h('i', { class: 'key-swatch occupied' }), 'Booked'),
           h('span', { class: 'key-item' }, h('i', { class: 'key-swatch unknown' }), 'Unknown'),
           h('span', { class: 'key-item' }, h('i', { class: 'key-swatch selected' }), 'Selected time')));
-        rooms.sort((a, b) =>
+        const sorted = [...rooms].sort((a, b) =>
+          Number(isSameFloor(b.floor, state.homeFloor)) - Number(isSameFloor(a.floor, state.homeFloor)) ||
           String(a.floor).localeCompare(String(b.floor), 'en', { numeric: true }) ||
           (a.capacity ?? 0) - (b.capacity ?? 0) ||
           a.name.localeCompare(b.name, 'en', { numeric: true }));
         const grouped = new Map();
-        for (const room of rooms) {
+        for (const room of sorted) {
           const floor = room.floor ?? 'Other';
           if (!grouped.has(floor)) grouped.set(floor, []);
           grouped.get(floor).push(room);
         }
         for (const [floor, entries] of grouped) {
-          children.push(h('h3', { class: 'floor' }, `Floor ${floor}`));
+          const pinned = isSameFloor(floor, state.homeFloor);
+          children.push(h('div', { class: 'floor-head' },
+            h('h3', { class: 'floor' }, `Floor ${floor}`),
+            h('button', {
+              type: 'button',
+              class: 'pin-btn',
+              'aria-pressed': String(pinned),
+              'aria-label': pinned ? `Unpin floor ${floor}` : `Pin floor ${floor} to top`,
+              onclick: () => {
+                state.homeFloor = pinned ? null : floor;
+                save('rooms.homeFloor', state.homeFloor);
+                announce(pinned ? `Unpinned floor ${floor}` : `Pinned floor ${floor} to top`);
+                rerender();
+              },
+            }, pinned ? 'Pinned' : 'Pin')));
           for (const room of entries) children.push(roomCard(room, freeById.get(room.id), bookings, start, end, bookingsUnknown));
         }
       };

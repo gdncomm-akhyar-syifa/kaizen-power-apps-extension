@@ -32,8 +32,7 @@
         h('div', {}, h('strong', {}, 'Kaizen'), h('span', {}, 'Free rooms'))),
       h('button', { class: 'close', 'aria-label': 'Close', onclick: () => toggle(false) }, '×')),
     body, status);
-  const launcher = h('button', { class: 'launcher', onclick: () => toggle(true) },
-    h('span', { 'aria-hidden': 'true' }, '▦'), ' Free rooms');
+  const launcher = h('button', { class: 'launcher', onclick: () => toggle(true) }, 'Rooms & meals');
   shadow.append(panel, launcher);
 
   let statusTimer;

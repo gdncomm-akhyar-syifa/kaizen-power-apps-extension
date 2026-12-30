@@ -26,11 +26,10 @@ button { cursor: pointer; }
 button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .launcher {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px;
+  display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px;
   border: 0; border-radius: 24px; color: #fff; background: var(--primary); font-weight: 600;
   box-shadow: 0 8px 24px rgb(0 0 0 / .22);
 }
-.launcher span { font-size: 18px; }
 .panel {
   display: flex; flex-direction: column; width: min(440px, calc(100vw - 32px));
   height: min(760px, calc(100vh - 32px)); overflow: hidden; background: var(--bg);
@@ -60,12 +59,18 @@ input:hover, select:hover { border-color: var(--muted); }
 .search-icon { position: absolute; left: 12px; top: 10px; color: var(--muted); pointer-events: none; }
 .custom-duration { margin-top: -3px; }
 .results { padding: 16px 18px 24px; }
-.results-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.results-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .summary { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 700; letter-spacing: -.35px; font-variant-numeric: tabular-nums; }
 .summary-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
-.live-indicator { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 11px; }
+.live-meta { display: grid; justify-items: end; gap: 6px; flex: none; }
+.live-indicator { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--available); }
 .live-indicator.data-unknown .live-dot { background: var(--unknown); }
+.refresh-btn {
+  min-height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.refresh-btn:hover { background: var(--surface); color: var(--ink); border-color: var(--muted); }
 .result-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 0 0 14px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .result-option { min-height: 35px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
 .result-option[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
@@ -80,8 +85,15 @@ input:hover, select:hover { border-color: var(--muted); }
 .key-swatch.occupied { background: var(--booked); }
 .key-swatch.unknown { background: var(--unknown); }
 .key-swatch.selected { border: 1px solid var(--primary); background: var(--bg); box-shadow: inset 0 0 0 2px var(--primary-soft); }
-.floor { display: flex; align-items: center; gap: 8px; margin: 20px 0 5px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+.floor-head { display: flex; align-items: center; gap: 8px; margin: 20px 0 5px; }
+.floor { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
 .floor::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pin-btn {
+  flex: none; min-height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 600;
+}
+.pin-btn:hover { background: var(--surface); color: var(--ink); border-color: var(--muted); }
+.pin-btn[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 .room-card { padding: 14px 0 15px; border-bottom: 1px solid var(--line); }
 .room-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .room-name { display: block; font-size: 14px; font-weight: 650; letter-spacing: -.1px; }

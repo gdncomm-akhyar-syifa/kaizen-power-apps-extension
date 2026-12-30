@@ -47,3 +47,22 @@ test('filters by number of people', () => {
 test('rejects an end that is not after the start', () => {
   assert.throws(() => find([], { end: t('10:00') }), /after the start/);
 });
+
+test('pins the home floor first and keeps normal order for the rest', () => {
+  assert.deepEqual(ids(find([], { homeFloor: 10 })), ['a', 'c', 'b']);
+  assert.deepEqual(ids(find([], { homeFloor: '10' })), ['a', 'c', 'b']);
+  assert.deepEqual(ids(find([], { homeFloor: null })), ['c', 'b', 'a']);
+  assert.deepEqual(ids(find([], { homeFloor: '' })), ['c', 'b', 'a']);
+});
+
+test('pins ground floor 0 correctly', () => {
+  const withGround = [...rooms, { id: 'g', name: 'G', floor: 0, capacity: 4 }];
+  const result = K.freeRooms({
+    rooms: withGround,
+    bookings: [],
+    start: t('10:00'),
+    end: t('11:00'),
+    homeFloor: 0,
+  });
+  assert.equal(result[0].room.id, 'g');
+});
