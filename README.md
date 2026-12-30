@@ -12,6 +12,7 @@ A Chrome/Edge extension that adds a focused, read-only room availability panel t
 - Defaults to rooms available for the selected meeting, with an **All rooms** view for exploring the day.
 - Shows each room's 08:00–18:00 availability, booked periods, selected meeting window, and unknown data state.
 - Uses the Blibli Extension logo in the room finder header.
+- Bundles IBM Plex Sans for consistent typography, under the SIL Open Font License (`extension/assets/OFL-IBM-Plex-Sans.txt`).
 
 Kaizen does not create or cancel reservations. Complete the booking in the Power App.
 

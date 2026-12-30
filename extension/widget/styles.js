@@ -1,14 +1,20 @@
 (globalThis.Kaizen ??= {}).styles = `
+@font-face {
+  font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("${chrome.runtime.getURL('assets/ibm-plex-sans-latin.woff2')}") format('woff2');
+}
 :host {
-  --bg: #ffffff; --surface: #f7f9f8; --line: #e3e9e6; --ink: #17221d; --muted: #65736c;
-  --accent: #087653; --accent-soft: #e6f4ee; --occupied: #d45c58; --unknown: #aab4af; --focus: #0b8a61;
+  --bg: #ffffff; --surface: #f3f4f6; --line: #e5e7eb; --ink: #111827; --muted: #6b7280;
+  --primary: #2563eb; --primary-soft: #dbeafe; --available: #16a34a; --available-ink: #15803d; --available-soft: #f0fdf4;
+  --booked: #ef4444; --booked-ink: #b91c1c; --unknown: #6b7280; --focus: #2563eb;
   all: initial; position: fixed; right: 20px; bottom: 20px; z-index: 2147483000;
-  color: var(--ink); font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink); font: 14px/1.45 'IBM Plex Sans', "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :host {
-    --bg: #17211c; --surface: #202c25; --line: #34443a; --ink: #eef5f0; --muted: #a6b5ab;
-    --accent: #65d5a6; --accent-soft: #203d30; --occupied: #e37b75; --unknown: #718078; --focus: #7ce4b7;
+    --bg: #111827; --surface: #1f2937; --line: #374151; --ink: #f9fafb; --muted: #9ca3af;
+    --primary: #60a5fa; --primary-soft: #1e3a8a; --available: #22c55e; --available-ink: #4ade80; --available-soft: #052e16;
+    --booked: #f87171; --booked-ink: #fca5a5; --unknown: #9ca3af; --focus: #93c5fd;
   }
 }
 * { box-sizing: border-box; }
@@ -19,7 +25,7 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .launcher {
   display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px;
-  border: 0; border-radius: 24px; color: #fff; background: #086b4d; font-weight: 650;
+  border: 0; border-radius: 24px; color: #fff; background: var(--primary); font-weight: 600;
   box-shadow: 0 8px 24px rgb(0 0 0 / .22);
 }
 .launcher span { font-size: 18px; }
@@ -55,22 +61,22 @@ input:hover, select:hover { border-color: var(--muted); }
 .summary { margin: 0; font-size: 18px; line-height: 1.25; font-weight: 700; letter-spacing: -.35px; font-variant-numeric: tabular-nums; }
 .summary-sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .live-indicator { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted); font-size: 11px; }
-.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--available); }
 .live-indicator.data-unknown .live-dot { background: var(--unknown); }
 .result-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin: 0 0 14px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .result-option { min-height: 35px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 650; }
-.result-option[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
-.info-banner { display: flex; gap: 9px; align-items: flex-start; margin: 0 0 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 12px; }
+.result-option[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+.info-banner { display: flex; gap: 9px; align-items: flex-start; margin: 0 0 15px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line)); border-radius: 10px; background: var(--primary-soft); color: var(--muted); font-size: 12px; }
 .info-banner strong { color: var(--ink); font-weight: 650; }
 .unknown-banner { display: grid; gap: 3px; margin: 0 0 13px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 12px; }
 .unknown-banner strong { color: var(--ink); }
 .unknown-banner .button-secondary { margin-top: 5px; }
 .timeline-key { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 7px; color: var(--muted); font-size: 11px; }
 .key-item { display: inline-flex; align-items: center; gap: 5px; }
-.key-swatch { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); }
-.key-swatch.occupied { background: var(--occupied); }
+.key-swatch { width: 9px; height: 9px; border-radius: 3px; background: var(--available); }
+.key-swatch.occupied { background: var(--booked); }
 .key-swatch.unknown { background: var(--unknown); }
-.key-swatch.selected { border: 1px solid var(--accent); background: var(--bg); box-shadow: inset 0 0 0 2px var(--accent-soft); }
+.key-swatch.selected { border: 1px solid var(--primary); background: var(--bg); box-shadow: inset 0 0 0 2px var(--primary-soft); }
 .floor { display: flex; align-items: center; gap: 8px; margin: 20px 0 5px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
 .floor::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .room-card { padding: 14px 0 15px; border-bottom: 1px solid var(--line); }
@@ -78,16 +84,16 @@ input:hover, select:hover { border-color: var(--muted); }
 .room-name { display: block; font-size: 14px; font-weight: 650; letter-spacing: -.1px; }
 .room-meta { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 4px; color: var(--muted); font-size: 12px; }
 .room-meta span { white-space: nowrap; }
-.room-status { flex: none; padding: 5px 9px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 700; }
-.room-status.is-booked { background: color-mix(in srgb, var(--occupied) 13%, var(--bg)); color: var(--occupied); }
+.room-status { flex: none; padding: 5px 9px; border-radius: 20px; background: var(--available-soft); color: var(--available-ink); font-size: 10px; font-weight: 600; }
+.room-status.is-booked { background: color-mix(in srgb, var(--booked) 9%, var(--bg)); color: var(--booked-ink); }
 .room-status.is-unknown { background: var(--surface); color: var(--muted); }
 .timeline-labels { display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center; margin-top: 12px; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-.timeline-labels span:nth-child(2) { justify-self: center; padding: 2px 6px; border: 1px solid var(--accent); border-radius: 5px; color: var(--accent); font-weight: 650; white-space: nowrap; }
+.timeline-labels span:nth-child(2) { justify-self: center; padding: 2px 6px; border: 1px solid var(--primary); border-radius: 5px; color: var(--primary); font-weight: 600; white-space: nowrap; }
 .timeline-labels span:last-child { justify-self: end; }
 .availability-track { position: relative; height: 12px; margin-top: 4px; overflow: hidden; border-radius: 7px; background: var(--unknown); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .04); }
-.timeline-day-open { position: absolute; inset: 0; background: var(--accent); }
-.timeline-requested { position: absolute; z-index: 2; top: -1px; bottom: -1px; min-width: 3px; border: 1.5px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
-.timeline-booking { position: absolute; z-index: 1; top: 0; bottom: 0; min-width: 2px; background: var(--occupied); }
+.timeline-day-open { position: absolute; inset: 0; background: var(--available); }
+.timeline-requested { position: absolute; z-index: 2; top: -1px; bottom: -1px; min-width: 3px; border: 1.5px solid var(--primary); border-radius: 6px; background: color-mix(in srgb, var(--primary-soft) 62%, transparent); }
+.timeline-booking { position: absolute; z-index: 1; top: 0; bottom: 0; min-width: 2px; background: var(--booked); }
 .availability-track.is-unknown { background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--unknown) 5px 7px); box-shadow: inset 0 0 0 1px var(--unknown); }
 .room-details { margin-top: 7px; color: var(--muted); font-size: 11px; }
 .room-details summary { width: fit-content; cursor: pointer; font-weight: 600; }
