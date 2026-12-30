@@ -51,8 +51,9 @@ button:disabled { cursor: default; opacity: .55; }
 .custom-duration { margin-top: -4px; }
 .room-card { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
 .room-main { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
-.availability-track { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 8px; background: var(--raised); }
-.availability-free { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.availability-track { position: relative; height: 8px; margin-top: 10px; overflow: hidden; border-radius: 8px; background: var(--raised); }
+.timeline-requested { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--accent); opacity: .9; }
+.timeline-booking { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: 2px; background: var(--soft); opacity: .65; }
 .suggestion { margin: 5px 5px 0 0; min-height: 32px; font-size: 12px; }
 .empty-help { margin-bottom: 8px; }
 .field { display: grid; gap: 4px; font-size: 13px; color: var(--soft); }
