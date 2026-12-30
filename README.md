@@ -1,54 +1,33 @@
-# Kaizen
+# Kaizen Free Rooms
 
-A Chrome/Edge extension that adds a small panel to the office Power App:
+A Chrome/Edge extension that adds a focused, read-only room availability panel to the office Power App.
 
-- **Free rooms**: every free room on every floor in one list, starting from right now.
-- **Meals**: fill a week or two in one go, change single days, order everything with one button.
-- **Diagnostics**: an optional developer-only recorder for investigating how the app talks to its backend.
+## What it does
 
-> **Status:** Free rooms reads live data but cannot book yet. Room filters now default to all room types,
-> and custom durations are supported. Meals still shows **sample data** only; live ordering is not implemented.
-> Diagnostics is hidden by default and can be enabled with `developerMode: true` in your local `config.js`.
-> See [NEXT_STEPS.md](NEXT_STEPS.md) for what to build next.
+- Reads live room and booking data from the Power App.
+- Shows available rooms across floors.
+- Filters by building and room type.
+- Searches room names and floors.
+- Filters by meeting date, start time, duration (including custom 15-minute increments), and attendee count.
+- Shows a day timeline from 08:00 to 18:00 with the selected time and existing bookings.
+
+Kaizen does not create or cancel reservations. Complete the booking in the Power App.
+
+> **Status:** Room availability is read-only and still needs verification against the real app across different dates, buildings, and time ranges.
 
 ## Install
 
-1. Copy `extension/config.example.js` to `extension/config.js` and fill in the app's details.
-   The extension will not load without it.
+1. Copy `extension/config.example.js` to `extension/config.js` and fill in the app's details. The extension will not load without it.
 2. Open `chrome://extensions` or `edge://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and pick the `extension` folder.
-4. Open the Power App and click **Rooms & meals** in the bottom right corner.
+4. Open the Power App and click **Free rooms** in the bottom right corner.
 
-For developer diagnostics only, set `developerMode: true` in your local `extension/config.js` and reload the extension.
+After changing a file, press Reload on the extension card, then reload the Power App.
 
-After changing a file, press reload on the extension card, then reload the app.
+## Data source
 
-## Add a tool
-
-Create `extension/features/<name>.js`, then list it in `manifest.json` before `widget/shell.js`.
-It becomes a new tab.
-
-```js
-Kaizen.registerFeature({
-  id: 'parking',
-  title: 'Parking',
-  needs: 'parking', // optional: the kind of source it uses
-  async render(root, { source, prefs, announce }) {
-    root.append(Kaizen.h('p', {}, 'Hello'));
-  },
-});
-```
-
-## Connect real data
-
-Register a source without `isDemo` and it replaces the sample one. Times are epoch milliseconds,
-dates are `YYYY-MM-DD`.
-
-| `provides` | Methods |
-|---|---|
-| `rooms` | `listRooms()` → `[{ id, name, floor, capacity }]`<br>`listBookings({ from, to })` → `[{ roomId, start, end }]`<br>`bookRoom({ roomId, start, end })`, throws if refused |
-| `meals` | `listDays({ from, to })` → `[{ date, options: [{ id, name, category }], orderedId, closed }]`<br>`orderMeal({ date, optionId })`, throws if refused |
+The extension reads the same room and booking lists used by the Power App. Authentication remains in the page; sign-in details are not stored by the extension. The bridge is read-only.
 
 ## Test
 
-`npm test` (Node 22 or newer, nothing to install)
+`npm test` (Node 22 or newer, nothing to install).
