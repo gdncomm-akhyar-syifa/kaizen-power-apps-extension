@@ -12,8 +12,7 @@
   const READABLE = /json|multipart/i;
   // Saves often answer with an empty 204, so anything that is not a plain read is kept.
   const READ_ONLY = /^(get|head|options)$/i;
-  let mode = 'pending';
-  let waiting = [];
+  const mode = 'off';
 
   const CONNECTOR =
     /^(https:\/\/[^?]*\/apis\/sharepointonline\/connections\/[^/]+\/datasets\/[^/]+\/tables\/[^/?]+)\/([^?]*)(?:\?(.*))?$/;
@@ -96,19 +95,7 @@
     window.dispatchEvent(new CustomEvent('kaizen:answer', { detail: JSON.stringify(answer) }));
   });
 
-  const send = (call) =>
-    window.dispatchEvent(new CustomEvent('kaizen:call', { detail: JSON.stringify(call) }));
-
-  const collect = (call) => {
-    if (mode === 'on') send(call);
-    else if (mode === 'pending' && waiting.length < MAX_WAITING) waiting.push(call);
-  };
-
-  window.addEventListener('kaizen:mode', (event) => {
-    mode = event.detail === 'on' ? 'on' : 'off';
-    if (mode === 'on') waiting.forEach(send);
-    waiting = [];
-  });
+  // Read-only room integration: request recording is intentionally disabled.
 
   const bodyText = async (body) => {
     if (body == null) return null;
