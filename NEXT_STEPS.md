@@ -6,9 +6,9 @@ For whoever picks this up next. Start with the [README](README.md) to install it
 
 | Part | State |
 |---|---|
-| Free rooms | Reads live rooms and bookings. Cannot book. Not fully checked against the real app |
+| Free rooms | Reads live rooms and bookings. Cannot book. Filter defaults and duration UX improved; still needs real-app verification |
 | Meals | The planner works, but on sample data. Nothing is really ordered |
-| Connect | Works. Records the app's calls so new sources can be written |
+| Diagnostics | Optional developer-only recorder, hidden unless `developerMode: true` |
 | UI | Usable, needs a proper design pass |
 
 ## To do, in this order
@@ -50,6 +50,8 @@ much safer than repeating them here.
 
 ### 3. Connect meals
 
+**Do not switch away from the demo source until the ordering and cancellation flows have been safely recorded.** The current recordings cover reads on app startup only; they do not establish the write payloads or failure behaviour.
+
 Write `extension/data/live-meals.js` with `provides: 'meals'` (methods are in the README), and swap
 it for `demo-meals.js` in `manifest.json`.
 
@@ -63,6 +65,8 @@ it for `demo-meals.js` in `manifest.json`.
 - [ ] Leave out cancelled orders when showing what is already ordered.
 
 ### 4. Polish the UI
+
+The first pass now includes all-room defaults for building/type filters, compact filter layout, custom meeting durations (15–480 minutes), clearer no-results suggestions, and a requested-slot availability indicator. The UI still needs visual and accessibility verification in Chrome/Edge.
 
 The current look is a working draft. It needs a better, more polished design.
 
