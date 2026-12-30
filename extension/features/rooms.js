@@ -176,8 +176,7 @@
               h('strong', { class: 'room-name' }, room.name),
               h('div', { class: 'room-meta' }, ...meta.map((item) => h('span', {}, item)))),
             h('span', { class: 'room-status' }, 'Available')),
-          timeline,
-          h('div', { class: 'room-foot' }, '08:00', ' — ', '18:00'));
+          timeline);
       };
 
       const setDuration = (minutes) => {
