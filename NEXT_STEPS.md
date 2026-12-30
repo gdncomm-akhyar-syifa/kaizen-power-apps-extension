@@ -10,11 +10,11 @@ Kaizen is a **Free Rooms only** browser extension. Meals and Connect/Diagnostics
 |---|---|
 | Live room list | Implemented; verify against the real app |
 | Live bookings | Implemented; verify pagination and date boundaries |
-| Building and room type filters | Implemented |
+| Building and room type filters | Implemented; Sarana Jaya / Office Semarang and Internal / External |
 | Room search | Implemented |
 | Date, start time, duration and attendee filters | Implemented |
 | Custom duration | 15–480 minutes in 15-minute increments |
-| Availability timeline | Selected slot and existing bookings, 08:00–18:00 |
+| Availability timeline | 08:00–18:00 per room; available, booked, unknown, and selected slot states |
 | Room booking / cancellation | Not implemented; use the Power App |
 | Meals and Connect | Removed from product scope |
 

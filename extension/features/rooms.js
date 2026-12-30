@@ -18,9 +18,10 @@
         time: timeOf(now),
         minutes: await prefs.get('rooms.minutes', 60),
         people: await prefs.get('rooms.people', 1),
-        building: await prefs.get('rooms.building.v2', ''),
-        type: await prefs.get('rooms.type.v2', ''),
+        building: await prefs.get('rooms.building.v2', 'Sarana Jaya'),
+        type: await prefs.get('rooms.type.v2', 'Internal'),
         search: '',
+        resultMode: 'available',
       };
       const results = h('div', { class: 'results', 'aria-live': 'polite' });
       const filters = h('div', { class: 'filter-grid' });
@@ -56,19 +57,22 @@
           h('p', {}, 'Checking room capacity and existing bookings.')));
         try {
           const dayEnd = at(addDays(state.date, 1), '00:00');
-          const [rooms, bookings] = await Promise.all([
+          const [roomResult, bookingResult] = await Promise.allSettled([
             source.listRooms(),
             source.listBookings({ from: start, to: Math.max(dayEnd, end) }),
           ]);
           if (run !== latest) return;
-          allRooms = rooms;
-          renderFilters(rooms);
-          const filtered = rooms.filter((room) =>
-            (!state.building || String(room.building ?? '') === state.building) &&
-            (!state.type || String(room.type ?? '') === state.type) &&
+          if (roomResult.status === 'rejected') throw roomResult.reason;
+          allRooms = roomResult.value;
+          const bookings = bookingResult.status === 'fulfilled' ? bookingResult.value : null;
+          renderFilters(allRooms);
+          const filtered = allRooms.filter((room) =>
+            String(room.building ?? '') === state.building &&
+            String(room.type ?? '') === state.type &&
             (!state.search || `${room.name} ${room.floor ?? ''} ${room.building ?? ''}`.toLowerCase().includes(state.search)));
-          const free = K.freeRooms({ rooms: filtered, bookings, start, end, minCapacity: state.people });
-          renderResults(free, filtered, bookings, start, end);
+          const suitable = filtered.filter((room) => room.capacity == null || room.capacity >= state.people);
+          const free = bookings ? K.freeRooms({ rooms: suitable, bookings, start, end, minCapacity: state.people }) : [];
+          renderResults(free, suitable, bookings, start, end, bookingResult.status === 'rejected');
         } catch (error) {
           if (run !== latest) return;
           results.replaceChildren(h('div', { class: 'state state-error' },
@@ -78,15 +82,15 @@
         }
       };
 
-      const renderFilters = (rooms) => {
-        const makeSelect = (key, label, allLabel) => {
-          const values = [...new Set(rooms.map((room) => room[key]).filter((value) => value != null && String(value).trim()).map(String))].sort();
-          if (!values.length) return null;
+      const renderFilters = () => {
+        const makeSelect = (key, label, values) => {
           const select = h('select', { 'aria-label': label },
-            h('option', { value: '' }, allLabel),
             ...values.map((value) => h('option', { value }, value)));
-          select.value = values.includes(state[key]) ? state[key] : '';
-          if (select.value !== state[key]) state[key] = '';
+          select.value = values.includes(state[key]) ? state[key] : values[0];
+          if (select.value !== state[key]) {
+            state[key] = select.value;
+            save(`rooms.${key}.v2`, state[key]);
+          }
           select.onchange = () => {
             state[key] = select.value;
             save(`rooms.${key}.v2`, state[key]);
@@ -95,28 +99,44 @@
           return h('label', { class: 'field' }, label, select);
         };
         filters.replaceChildren(
-          ...[makeSelect('building', 'Building', 'All buildings'), makeSelect('type', 'Room type', 'All room types')].filter(Boolean),
+          makeSelect('building', 'Building', ['Sarana Jaya', 'Office Semarang']),
+          makeSelect('type', 'Room type', ['Internal', 'External']),
         );
-        filters.hidden = !filters.children.length;
       };
 
-      const renderResults = (free, filtered, bookings, start, end) => {
+      const renderResults = (free, filtered, bookings, start, end, bookingsUnknown) => {
         const slot = `${timeOf(start)}–${timeOf(end)}`;
+        const rooms = state.resultMode === 'available' ? free.map((entry) => entry.room) : filtered;
+        const freeById = new Map(free.map((entry) => [entry.room.id, entry]));
         const heading = h('div', { class: 'results-head' },
           h('div', {},
-            h('p', { class: 'summary' }, `${free.length} ${free.length === 1 ? 'room' : 'rooms'} available`),
+            h('p', { class: 'summary' }, bookingsUnknown ? 'Availability unavailable' :
+              `${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'} ${state.resultMode === 'available' ? 'available' : 'shown'}`),
             h('p', { class: 'summary-sub' }, `${state.date} · ${slot} · ${state.people} ${state.people === 1 ? 'person' : 'people'}`)),
-          h('span', { class: 'live-indicator' }, h('i', { class: 'live-dot' }), 'Live data'));
-        const children = [heading,
+            h('span', { class: `live-indicator${bookingsUnknown ? ' data-unknown' : ''}` }, h('i', { class: 'live-dot' }), bookingsUnknown ? 'Data unavailable' : 'Live data'));
+        const modeSwitch = h('div', { class: 'result-switch', role: 'group', 'aria-label': 'Room results' },
+          ...[['available', 'Available rooms'], ['all', 'All rooms']].map(([mode, label]) =>
+            h('button', {
+              type: 'button', class: 'result-option', 'aria-pressed': String(state.resultMode === mode),
+              onclick: () => { state.resultMode = mode; renderResults(free, filtered, bookings, start, end, bookingsUnknown); },
+            }, label)));
+        const children = [heading, modeSwitch,
           h('div', { class: 'info-banner' },
             h('span', { 'aria-hidden': 'true' }, 'ⓘ'),
             h('span', {}, h('strong', {}, 'Booking happens in Power App. '), 'Kaizen helps you find a free room; it does not create reservations.'))];
 
-        if (!free.length) {
+        if (bookingsUnknown) {
+          children.push(h('div', { class: 'unknown-banner', role: 'status' },
+            h('strong', {}, 'Booking data could not be confirmed.'),
+            h('span', {}, 'Room timelines are marked unknown until live data is available.'),
+            h('button', { class: 'button-secondary', onclick: refresh }, 'Try again')));
+        }
+
+        if (state.resultMode === 'available' && !bookingsUnknown && !free.length) {
           const suggestions = [30, 60, 90].filter((minutes) => minutes < state.minutes);
           const empty = h('div', { class: 'empty' },
             h('strong', {}, filtered.length ? 'No rooms match this time and capacity' : 'No rooms match these filters'),
-            h('p', {}, 'Try a shorter meeting, fewer attendees, another time, or clear a filter.'));
+            h('p', {}, 'Try a shorter meeting, fewer attendees, or another time.'));
           if (suggestions.length) {
             empty.append(h('div', { class: 'suggestions' }, ...suggestions.map((minutes) =>
               h('button', { class: 'suggestion', onclick: () => setDuration(minutes) }, `Try ${minutes} min`))));
@@ -125,38 +145,73 @@
           results.replaceChildren(...children);
           return;
         }
+        if (bookingsUnknown && state.resultMode === 'available') {
+          children.push(h('div', { class: 'empty' },
+            h('strong', {}, 'No rooms can be confirmed yet'),
+            h('p', {}, 'Retry when the Power App room data is available.')));
+          results.replaceChildren(...children);
+          return;
+        }
+        if (!rooms.length) {
+          children.push(h('div', { class: 'empty' },
+            h('strong', {}, 'No rooms match these filters'),
+            h('p', {}, 'Choose another building or room type, or search a different name.')));
+          results.replaceChildren(...children);
+          return;
+        }
 
-        children.push(
-          h('div', { class: 'timeline-key' },
-            h('span', { class: 'key-item' }, h('i', { class: 'key-swatch' }), 'Selected time'),
-            h('span', { class: 'key-item' }, h('i', { class: 'key-swatch occupied' }), 'Existing booking')),
-          h('div', { class: 'axis', 'aria-hidden': 'true' },
-            h('span', {}, DAY_START), h('span', {}, '13:00'), h('span', {}, DAY_END)));
-        const grouped = new Map();
-        for (const entry of free) {
-          const floor = entry.room.floor ?? 'Other';
-          if (!grouped.has(floor)) grouped.set(floor, []);
-          grouped.get(floor).push(entry);
-        }
-        for (const [floor, entries] of grouped) {
-          children.push(h('h3', { class: 'floor' }, `Floor ${floor}`));
-          for (const entry of entries) children.push(roomCard(entry, bookings, start, end));
-        }
+        appendTimeline(children, rooms, bookings, freeById, start, end, bookingsUnknown);
         results.replaceChildren(...children);
       };
 
-      const roomCard = ({ room, freeUntil }, bookings, start, end) => {
+      const appendTimeline = (children, rooms, bookings, freeById, start, end, bookingsUnknown) => {
+        children.push(h('div', { class: 'timeline-key' },
+          h('span', { class: 'key-item' }, h('i', { class: 'key-swatch' }), 'Available'),
+          h('span', { class: 'key-item' }, h('i', { class: 'key-swatch occupied' }), 'Booked'),
+          h('span', { class: 'key-item' }, h('i', { class: 'key-swatch unknown' }), 'Unknown'),
+          h('span', { class: 'key-item' }, h('i', { class: 'key-swatch selected' }), 'Selected time')));
+        rooms.sort((a, b) =>
+          String(a.floor).localeCompare(String(b.floor), 'en', { numeric: true }) ||
+          (a.capacity ?? 0) - (b.capacity ?? 0) ||
+          a.name.localeCompare(b.name, 'en', { numeric: true }));
+        const grouped = new Map();
+        for (const room of rooms) {
+          const floor = room.floor ?? 'Other';
+          if (!grouped.has(floor)) grouped.set(floor, []);
+          grouped.get(floor).push(room);
+        }
+        for (const [floor, entries] of grouped) {
+          children.push(h('h3', { class: 'floor' }, `Floor ${floor}`));
+          for (const room of entries) children.push(roomCard(room, freeById.get(room.id), bookings, start, end, bookingsUnknown));
+        }
+      };
+
+      const roomCard = (room, freeEntry, bookings, start, end, bookingsUnknown) => {
         const dayStart = at(isoDate(new Date(start)), DAY_START);
         const dayEnd = at(isoDate(new Date(start)), DAY_END);
         const span = dayEnd - dayStart;
         const position = (value) => Math.max(0, Math.min(100, ((value - dayStart) / span) * 100));
-        const roomBookings = bookings.filter((booking) =>
+        const roomBookings = (bookings ?? []).filter((booking) =>
           booking.roomId === room.id && booking.end > dayStart && booking.start < dayEnd);
+        const selectedFree = Boolean(freeEntry);
+        const nextFree = selectedFree ? null : roomBookings
+          .filter((booking) => booking.start < end && booking.end > start)
+          .reduce((latestEnd, booking) => Math.max(latestEnd, booking.end), start);
+        const openRanges = [];
+        let cursor = dayStart;
+        for (const booking of [...roomBookings].sort((a, b) => a.start - b.start)) {
+          const busyStart = Math.max(dayStart, booking.start);
+          const busyEnd = Math.min(dayEnd, booking.end);
+          if (busyStart > cursor) openRanges.push([cursor, busyStart]);
+          cursor = Math.max(cursor, busyEnd);
+        }
+        if (cursor < dayEnd) openRanges.push([cursor, dayEnd]);
         const timeline = h('div', {
-          class: 'availability-track',
+          class: `availability-track${bookingsUnknown ? ' is-unknown' : ''}`,
           role: 'img',
-          'aria-label': `${room.name}: selected time ${timeOf(start)} to ${timeOf(end)} is available; existing bookings are shown in grey from 08:00 to 18:00`,
+          'aria-label': `${room.name}: ${bookingsUnknown ? 'availability unknown' : selectedFree ? 'selected time is available' : 'booked during the selected time'}; selected ${timeOf(start)} to ${timeOf(end)}; timeline from 08:00 to 18:00`,
         },
+        !bookingsUnknown && h('span', { class: 'timeline-day-open' }),
         ...roomBookings.map((booking) => h('span', {
           class: 'timeline-booking',
           style: `left:${position(Math.max(dayStart, booking.start))}%;width:${Math.max(.5, position(Math.min(dayEnd, booking.end)) - position(Math.max(dayStart, booking.start)))}%`,
@@ -168,15 +223,23 @@
         const meta = [
           room.capacity == null ? null : `${room.capacity} seats`,
           room.building || null,
-          freeUntil ? `Free until ${timeOf(freeUntil)}` : 'Free for the rest of the day',
+          bookingsUnknown ? 'Availability unknown' : selectedFree && freeEntry.freeUntil ? `Free until ${timeOf(freeEntry.freeUntil)}` : selectedFree ? 'Free for the rest of the day' : nextFree > start ? `Free after ${timeOf(nextFree)}` : null,
         ].filter(Boolean);
+        const status = bookingsUnknown ? 'Unknown' : selectedFree ? 'Available' : 'Booked';
         return h('article', { class: 'room-card' },
           h('div', { class: 'room-heading' },
             h('div', {},
               h('strong', { class: 'room-name' }, room.name),
               h('div', { class: 'room-meta' }, ...meta.map((item) => h('span', {}, item)))),
-            h('span', { class: 'room-status' }, 'Available')),
-          timeline);
+            h('span', { class: `room-status${bookingsUnknown ? ' is-unknown' : selectedFree ? '' : ' is-booked'}` }, status)),
+          h('div', { class: 'timeline-labels', 'aria-hidden': 'true' },
+            h('span', {}, '08:00'), h('span', {}, `${timeOf(start)}–${timeOf(end)} selected`), h('span', {}, '18:00')),
+          timeline,
+          h('details', { class: 'room-details' },
+            h('summary', {}, 'Open periods'),
+            h('p', {}, bookingsUnknown ? 'Schedule unavailable' : openRanges.length
+              ? openRanges.map(([from, to]) => `${timeOf(from)}–${timeOf(to)}`).join(' · ')
+              : 'No open time between 08:00 and 18:00')));
       };
 
       const setDuration = (minutes) => {

@@ -6,10 +6,12 @@ A Chrome/Edge extension that adds a focused, read-only room availability panel t
 
 - Reads live room and booking data from the Power App.
 - Shows available rooms across floors.
-- Filters by building and room type.
+- Filters between Sarana Jaya and Office Semarang, and between Internal and External rooms.
 - Searches room names and floors.
 - Filters by meeting date, start time, duration (including custom 15-minute increments), and attendee count.
-- Shows a day timeline from 08:00 to 18:00 with the selected time and existing bookings.
+- Defaults to rooms available for the selected meeting, with an **All rooms** view for exploring the day.
+- Shows each room's 08:00–18:00 availability, booked periods, selected meeting window, and unknown data state.
+- Uses the Blibli Extension logo in the room finder header.
 
 Kaizen does not create or cancel reservations. Complete the booking in the Power App.
 

@@ -27,7 +27,8 @@
   const panel = h('section', { class: 'panel', 'aria-label': 'Kaizen Free Rooms', hidden: true },
     h('header', { class: 'top' },
       h('div', { class: 'brand' },
-        h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, 'K'),
+        h('span', { class: 'brand-mark' },
+          h('img', { src: chrome.runtime.getURL('assets/bliextension-logo.png'), alt: 'Blibli Extension' })),
         h('div', {}, h('strong', {}, 'Kaizen'), h('span', {}, 'Free rooms'))),
       h('button', { class: 'close', 'aria-label': 'Close', onclick: () => toggle(false) }, '×')),
     body, status);
