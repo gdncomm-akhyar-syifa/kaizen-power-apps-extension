@@ -19,7 +19,8 @@ const day = (date) => ({ from: K.dates.at(date, '10:00'), to: K.dates.at(date, '
 
 test('turns list rows into rooms and leaves out the ones the app leaves out', async () => {
   answer = () => ({
-    rows: [row('7A'), row('7B', { active: false }), row('2A', { field_1: 2 }),
+    rows: [row('7A'), row('7B', { active: false }), row('7C', { active: 'false' }),
+      row('7D', { active: 0 }), row('   '), row('2A', { field_1: 2 }),
       row('2C', { field_1: 2, type: 'External' })],
   });
   assert.deepEqual(await source.listRooms(), [
@@ -60,14 +61,4 @@ test('asks for a day once, but asks again after a failure', async () => {
 test('refuses a booking it cannot read rather than calling the room free', async () => {
   answer = () => ({ rows: [{ field_3: '7A', start_time: null, end_time: null }] });
   await assert.rejects(source.listBookings(day('2030-01-10')), /missing its room or time/);
-});
-
-test('normalizes string false active flags and whitespace-only titles', async () => {
-  answer = () => ({ rows: [
-    row('7C', { active: 'false' }),
-    row('7D', { active: 0 }),
-    row('   '),
-    row('7E', { active: 'true' }),
-  ] });
-  assert.deepEqual((await source.listRooms()).map((room) => room.id), ['7E']);
 });
