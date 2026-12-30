@@ -4,7 +4,6 @@
   // https://apps.powerapps.com/play/e/<environment>/a/<app id>?tenantId=<tenant id>
   appId: '<app id>',
   appUrl: 'https://apps.powerapps.com/play/e/<environment>/a/<app id>?tenantId=<tenant id>',
-  // Rooms the app itself leaves out of its lists, for example:
-  // { building: 'Main building', type: 'Internal', floor: 2 }
-  hiddenRooms: [],
+  // Rooms missing from this app's own room lists.
+  hiddenRooms: [{ floor: 2 }],
 };

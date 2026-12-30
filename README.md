@@ -8,6 +8,7 @@ A Chrome/Edge extension that adds a focused, read-only room availability panel t
 - Shows available rooms across floors.
 - Filters between Sarana Jaya and Office Semarang, and between Internal and External rooms.
 - Searches room names and floors.
+- Excludes floor 2 rooms that do not appear in the Power App room list.
 - Filters by meeting date, start time, duration (including custom 15-minute increments), and attendee count.
 - Shows the calculated meeting end time beside duration, including custom durations.
 - Defaults to rooms available for the selected meeting, with an **All rooms** view for exploring the day.
